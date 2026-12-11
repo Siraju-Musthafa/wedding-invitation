@@ -603,38 +603,63 @@ export default function WeddingInvitation({ data = defaultData }) {
     };
   }, [opened]);
 
-  const startMusic = () => {
-    audio.current
-      ?.play()
-      .then(() => setPlaying(true))
-      .catch(() => {});
+  const startMusic = async () => {
+    const a = audio.current;
+    if (!a) return;
+
+    try {
+      await a.play();
+      setPlaying(true);
+    } catch (error) {
+      console.error("Music playback failed:", error);
+      setPlaying(false);
+    }
   };
 
   const open = () => setOpened(true);
-  const toggle = () => {
+  const toggle = async () => {
     const a = audio.current;
     if (!a) return;
-    if (a.paused) {
-      a.play();
-      setPlaying(true);
-    } else {
-      a.pause();
-      setPlaying(false);
+
+    try {
+      if (a.paused) {
+        await a.play();
+      } else {
+        a.pause();
+      }
+    } catch (error) {
+      console.error("Music playback failed:", error);
     }
   };
 
   return (
     <div className="wi">
       <Cover hidden={opened} onOpen={open} onTap={startMusic} />
-      {data.music && <audio ref={audio} loop src={data.music} />}
+      {data.music && (
+        <audio
+          ref={audio}
+          loop
+          preload="auto"
+          src={data.music}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onEnded={() => setPlaying(false)}
+          onError={() => {
+            console.error("Unable to load wedding music");
+            setPlaying(false);
+          }}
+        />
+      )}
       {opened && data.music && (
         <button
           className="wi-music"
           onClick={toggle}
-          aria-label="Toggle music"
+          aria-label={playing ? "Pause music" : "Play music"}
+          aria-pressed={playing}
+          title={playing ? "Pause music" : "Play music"}
           style={{ opacity: playing ? 1 : 0.4 }}
         >
-          ♪
+          {playing ? "♫" : "♪"}
         </button>
       )}
 
